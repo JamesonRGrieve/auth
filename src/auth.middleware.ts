@@ -4,6 +4,7 @@
 // page renders. Nothing here reads process.env: the app passes its configuration in.
 import { type NextRequest, NextResponse } from 'next/server.js';
 import { SESSION_COOKIE } from './lib/session';
+import { underRoute } from './routes';
 
 export interface MiddlewareResult {
   activated: boolean;
@@ -120,16 +121,6 @@ const sessionStatus = async (apiBase: string, session: string): Promise<number> 
  * default paths). Someone already signed in is sent on to their account rather than shown a form.
  */
 const SIGN_IN_PAGES = ['', '/', '/login', '/register'];
-
-/**
- * Whether `pathname` is `route` or a page under it, on whole path segments: '/team' and '/team/'
- * both cover '/team' and '/team/1', never '/teams-public'. A plain prefix test would leave '/team'
- * open under a '/team/' entry and guard a sibling that only shares the letters.
- */
-export function underRoute(pathname: string, route: string): boolean {
-  const base = route.replace(/\/+$/, '');
-  return base === '' || pathname === base || pathname.startsWith(`${base}/`);
-}
 
 /** The Next middleware hook that guards private pages and the account page on the session cookie. */
 export function createAuthMiddleware({

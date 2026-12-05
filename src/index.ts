@@ -26,6 +26,8 @@ export { default as Logout } from './Logout';
 export { default as Register } from './Register';
 export { PasswordRules } from './PasswordRules';
 export { default as AuthRouter } from './Router';
+// Whole-segment route matching, shared with the server middleware; imports nothing.
+export { underRoute } from './routes';
 
 // Context and hooks.
 export { AuthenticationContext } from './AuthenticationContext';

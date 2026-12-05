@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { NextRequest } from 'next/server.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createAuthMiddleware, underRoute } from './auth.middleware';
+import { createAuthMiddleware } from './auth.middleware';
 
 const ORIGIN = 'https://app.example.com';
 const API = 'http://api.internal:8000';
@@ -48,14 +48,6 @@ describe('createAuthMiddleware', () => {
     expect((await slashed(request('/team/1'))).activated).toBe(true);
     expect((await guard(request('/chats-public'))).activated).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('matches a route by whole segments', () => {
-    expect(underRoute('/team', '/team')).toBe(true);
-    expect(underRoute('/team/1', '/team')).toBe(true);
-    expect(underRoute('/team', '/team/')).toBe(true);
-    expect(underRoute('/teams-public', '/team')).toBe(false);
-    expect(underRoute('/anything', '/')).toBe(true);
   });
 
   it('sends a visitor without a session to the auth pages, remembering where they were going', async () => {
