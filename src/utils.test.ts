@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment-options {"url": "https://app.example.com/"}
 import { afterEach, describe, expect, it } from 'vitest';
 import { encodePublicEnv, PUBLIC_ENV_COOKIE } from './publicEnv';
 import { cookieDomainOptions } from './utils';

@@ -12,6 +12,12 @@ import { z } from 'zod';
  */
 export const PUBLIC_ENV_COOKIE = 'zx_env';
 
+/**
+ * The name the middleware gives the cookie over https. A `__Host-` cookie is host-only, Secure and
+ * Path=/, so a page on a sibling subdomain cannot plant one; the browser reads it before `zx_env`.
+ */
+export const PUBLIC_ENV_HOST_COOKIE = `__Host-${PUBLIC_ENV_COOKIE}`;
+
 /** Names never served to the browser, whatever an app's allowlist says. */
 const SECRET = /secret|token|password|passwd|private|credential|(^|_)key($|_)/i;
 
@@ -47,9 +53,36 @@ export function decodePublicEnv(raw: string | undefined): Record<string, string>
 export const encodePublicEnv = (values: Readonly<Record<string, string>>): string =>
   encodeURIComponent(JSON.stringify(values));
 
+function cookieValue(name: string): string | undefined {
+  const pair = document.cookie.split('; ').find((cookie) => cookie.startsWith(`${name}=`));
+  return pair?.slice(name.length + 1);
+}
+
+/**
+ * Whether `value` is one this page may take for `name` from a cookie. A sibling subdomain can plant a
+ * `zx_env` cookie, so the values that steer links and cookies must fit the page itself: APP_URI is
+ * this page's own origin, COOKIE_DOMAIN is this host or a domain it sits under.
+ */
+export function fitsPage(name: string, value: string, location: Pick<Location, 'origin' | 'hostname'>): boolean {
+  if (name === 'APP_URI') {
+    try {
+      return new URL(value).origin === location.origin;
+    } catch {
+      return false;
+    }
+  }
+  if (name === 'COOKIE_DOMAIN') {
+    const domain = value.replace(/^\./, '').toLowerCase();
+    const host = location.hostname.toLowerCase();
+    return domain !== '' && (host === domain || host.endsWith(`.${domain}`));
+  }
+  return true;
+}
+
 function fromCookie(): ReadonlyMap<string, string> {
-  const pair = document.cookie.split('; ').find((cookie) => cookie.startsWith(`${PUBLIC_ENV_COOKIE}=`));
-  return new Map(Object.entries(decodePublicEnv(pair?.slice(PUBLIC_ENV_COOKIE.length + 1))));
+  const raw = cookieValue(PUBLIC_ENV_HOST_COOKIE) ?? cookieValue(PUBLIC_ENV_COOKIE);
+  const entries = Object.entries(decodePublicEnv(raw)).filter(([name, value]) => fitsPage(name, value, window.location));
+  return new Map(entries);
 }
 
 /**
