@@ -121,6 +121,16 @@ const sessionStatus = async (apiBase: string, session: string): Promise<number> 
  */
 const SIGN_IN_PAGES = ['', '/', '/login', '/register'];
 
+/**
+ * Whether `pathname` is `route` or a page under it, on whole path segments: '/team' and '/team/'
+ * both cover '/team' and '/team/1', never '/teams-public'. A plain prefix test would leave '/team'
+ * open under a '/team/' entry and guard a sibling that only shares the letters.
+ */
+export function underRoute(pathname: string, route: string): boolean {
+  const base = route.replace(/\/+$/, '');
+  return base === '' || pathname === base || pathname.startsWith(`${base}/`);
+}
+
 /** The Next middleware hook that guards private pages and the account page on the session cookie. */
 export function createAuthMiddleware({
   authPath,
@@ -150,7 +160,7 @@ export function createAuthMiddleware({
         ? { activated: true, response: redirect(req, managePath) }
         : pass();
     }
-    const needsSession = [...alwaysPrivate, ...privateRoutes].some((route) => pathname.startsWith(route));
+    const needsSession = [...alwaysPrivate, ...privateRoutes].some((route) => underRoute(pathname, route));
     if (!needsSession) {
       return pass();
     }
@@ -166,7 +176,7 @@ export function createAuthMiddleware({
       return { activated: true, response: redirect(req, `${authPath}/subscribe`) };
     }
     if (status === HTTP_FORBIDDEN) {
-      return pathname.startsWith(managePath) ? pass() : { activated: true, response: redirect(req, managePath) };
+      return underRoute(pathname, managePath) ? pass() : { activated: true, response: redirect(req, managePath) };
     }
     if (status >= HTTP_SERVER_ERROR) {
       return { activated: true, response: rememberReturn(req, redirect(req, '/down')) };
