@@ -75,17 +75,30 @@ For OAuth sign-in, list the providers in the router config (`oauthProviders: ['g
 
 Some server actions need a recent sign-in: issuing an API key, consenting to an account merge, and
 turning off or deleting a verified second factor. Wrap such a call in `useStepUp().guard`. On the
-server's `step_up_required` refusal it opens a dialog that signs the same account in again (a
-passkey or the password, then the second factor) and sends the call once more, exactly once.
-`StepUpProvider` must be mounted inside `AuthServerProvider`, with the ways the app lets people
-sign in (`{ password, passkey, oauthProviders }`). zephyrex's `ZephyrexApp` mounts it. An account
-that signs in only through a provider leaves the page and comes back, and is asked to do the action
-once more. `guard` rejects with `StepUpCancelledError` when the dialog is closed or the server still
-refuses, and with `AccountSwitchedError` when a different account signed in (it is signed out).
+server's `step_up_required` refusal it opens a dialog that proves the password or a passkey again
+inside the current session (`/v1/user/reauthenticate`, `/v1/webauthn/reauthenticate`; the second
+factor follows when the account has one) and sends the call once more, exactly once. A server
+without those routes answers 404, and the dialog signs the same account in again at
+`/v1/user/authorize` instead. The dialog offers exactly the ways in the refusal's `signInMethods`
+names; without them, the ways the app lets people sign in, given to `StepUpProvider`
+(`{ password, passkey, oauthProviders }`). `StepUpProvider` must be mounted inside
+`AuthServerProvider`; zephyrex's `ZephyrexApp` mounts it. An account that signs in only through an
+OAuth provider leaves the page and comes back, and is asked to do the action once more. A SAML
+provider, or no way in on this device at all (a paired device, say), gets a plain instruction to
+sign out and sign in again. `guard` rejects with `StepUpCancelledError` when the dialog is closed or
+the server still refuses, and with `AccountSwitchedError` when, on an older server, a different
+account signed in (it is signed out).
 
 The root export carries the primary components, hooks and helpers. Less common modules are importable by path, e.g. `@zephyrex/auth/oauth2/OAuth` or `@zephyrex/auth/auth.middleware`. The account page the router lands on after sign-in (`manage.path`) is the app's own, mounted through the router's `additionalPages`.
 
 The package is ESM, compiled for bundlers (Next.js, Vite).
+
+## Migration
+
+- **`SignInMethods`** (the step-up refusal's `signInMethods`): `oauth` and `saml` were lists of
+  provider ids (`string[]`); they are now lists of `NamedProvider` (`{ id, name }`), as the server
+  sends them. Read `provider.id` where you used the string, and show `provider.name` to people.
+  `NamedProvider` is exported from the root.
 
 ## Development
 
