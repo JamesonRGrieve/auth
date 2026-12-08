@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Meta, StoryObj } from '@storybook/react';
 import { withChoices } from '../../tests/fixtures/choices';
-import { LDAP_ENDPOINT } from './ldapApi';
 import LdapSignIn from './LdapSignIn';
+import { LDAP_ENDPOINT } from './ldapApi';
 
 const DIRECTORIES = `${LDAP_ENDPOINT}/directories`;
 

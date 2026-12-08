@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { z } from 'zod';
 import { TEST_AUTH_SERVER as SERVER } from '../../tests/fixtures/authConfig';
 import { AuthApiError } from '../lib/api';
 import { answerRadiusChallenge, listRadiusServers, RADIUS_ENDPOINT, radiusLogin, radiusProblem } from './radiusApi';
@@ -20,12 +21,21 @@ const answer = (status: number, body: object): Mock<typeof fetch> => {
   return fetchMock;
 };
 
+/** Every body these requests carry: string fields only. */
+const SentBodySchema = z.record(z.string(), z.string());
+
 /** Where the one request went, and the body it carried. */
-const sent = (fetchMock: Mock<typeof fetch>): { url: unknown; body: unknown } => {
-  const call = fetchMock.mock.calls[0];
-  const body = call?.[1]?.body;
-  const parsed: unknown = typeof body === 'string' ? JSON.parse(body) : body;
-  return { url: call?.[0], body: parsed };
+const sent = (fetchMock: Mock<typeof fetch>): { url: string; body: Record<string, string> } => {
+  // Each test answers one request with a mock of its own.
+  const call = fetchMock.mock.lastCall;
+  if (call === undefined) {
+    throw new Error('No request was sent');
+  }
+  const [input, init] = call;
+  return {
+    url: input instanceof Request ? input.url : input.toString(),
+    body: SentBodySchema.parse(JSON.parse(typeof init?.body === 'string' ? init.body : '{}')),
+  };
 };
 
 describe('radiusApi', () => {

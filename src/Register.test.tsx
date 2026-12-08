@@ -32,10 +32,13 @@ const serve = (registration: () => Response): ReturnType<typeof vi.fn<typeof fet
 };
 
 /** The POSTs sent: where each went, and its body as sent. */
-const registrations = (fetchMock: ReturnType<typeof serve>): { url: string; body: unknown }[] =>
+const registrations = (fetchMock: ReturnType<typeof serve>): { url: string; body: string }[] =>
   fetchMock.mock.calls
     .filter(([, init]) => init?.method === 'POST')
-    .map(([input, init]) => ({ url: input instanceof Request ? input.url : input.toString(), body: init?.body }));
+    .map(([input, init]) => ({
+      url: input instanceof Request ? input.url : input.toString(),
+      body: typeof init?.body === 'string' ? init.body : '',
+    }));
 
 const renderRegister = (): ReturnType<typeof render> =>
   render(
@@ -79,7 +82,7 @@ describe('Register', () => {
     const posts = registrations(fetchMock);
     expect(posts).toHaveLength(1);
     expect(posts[0]?.url).toBe(`${SERVER}/v1/auth/magic-link/request`);
-    expect(JSON.parse(String(posts[0]?.body))).toEqual({ email: 'ada@example.com', create: true });
+    expect(JSON.parse(posts[0]?.body ?? '')).toEqual({ email: 'ada@example.com', create: true });
     expect(view.getByRole('status')).toHaveTextContent('Ada@Example.com');
   });
 

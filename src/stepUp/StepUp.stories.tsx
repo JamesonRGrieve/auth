@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Meta, StoryObj } from '@storybook/react';
 import { Button } from '@jgrieve/forms/components/ui/button';
+import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { StepUpProvider, useStepUp } from './StepUp';
 
@@ -19,9 +19,14 @@ function SaveButton(): React.JSX.Element {
       <Button
         type='button'
         onClick={() => {
-          guard(async () => Promise.reject(new StepUpRequired('To save this, sign in again')))
-            .then(() => setOutcome('Saved'))
-            .catch((error: unknown) => setOutcome(error instanceof Error ? error.message : 'Not saved'));
+          void (async (): Promise<void> => {
+            try {
+              await guard(async () => Promise.reject(new StepUpRequired('To save this, sign in again')));
+              setOutcome('Saved');
+            } catch (error) {
+              setOutcome(error instanceof Error ? error.message : 'Not saved');
+            }
+          })();
         }}
       >
         Save

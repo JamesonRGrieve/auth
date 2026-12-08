@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Meta, StoryObj } from '@storybook/react';
 import { withChoices } from '../../tests/fixtures/choices';
-import { RADIUS_ENDPOINT } from './radiusApi';
 import RadiusSignIn from './RadiusSignIn';
+import { RADIUS_ENDPOINT } from './radiusApi';
 
 const SERVERS = `${RADIUS_ENDPOINT}/servers`;
 

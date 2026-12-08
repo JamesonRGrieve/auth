@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Meta, StoryObj } from '@storybook/react';
 import { withChoices } from '../../tests/fixtures/choices';
-import { SAML_ENDPOINT } from './samlApi';
 import SamlSignIn from './SamlSignIn';
+import { SAML_ENDPOINT } from './samlApi';
 
 const meta: Meta<typeof SamlSignIn> = {
   title: 'Auth/Saml/SamlSignIn',
