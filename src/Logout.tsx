@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation.js';
 import { type ReactNode, useEffect, useState } from 'react';
 import { AuthApiError, authSend } from './lib/api';
 import { safeRedirectPath } from './lib/redirect';
+import { notifySessionChanged } from './lib/session';
 import { useAuthentication } from './useAuthentication';
 
 export type LogoutProps = { redirectTo?: string };
@@ -14,7 +15,8 @@ const UNAUTHORIZED = 401;
 
 /**
  * Ends the session on the server (POST /v1/user/logout revokes it and clears the HttpOnly
- * cookies, which scripts cannot), then leaves for `redirectTo`.
+ * cookies, which scripts cannot), tells the shell the session changed, then leaves for
+ * `redirectTo`.
  */
 export default function Logout({ redirectTo = '/' }: LogoutProps): ReactNode {
   const router = useRouter();
@@ -23,6 +25,7 @@ export default function Logout({ redirectTo = '/' }: LogoutProps): ReactNode {
 
   useEffect(() => {
     const leave = (): void => {
+      notifySessionChanged();
       router.replace(safeRedirectPath(redirectTo));
       router.refresh();
     };

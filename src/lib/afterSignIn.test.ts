@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { deleteCookie, getCookie, setCookie } from 'cookies-next/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { signedInDestination } from './afterSignIn';
 
 const CONFIG = { authPath: '/user', manage: { path: '/manage' } };
@@ -31,5 +31,13 @@ describe('signedInDestination', () => {
     expect(signedInDestination({ ...CONFIG, home: '/polycule' })).toBe('/polycule');
     setCookie('href', '/chat');
     expect(signedInDestination({ ...CONFIG, home: '/polycule' })).toBe('/chat');
+  });
+
+  it('tells the shell the session changed, once per sign-in', () => {
+    const heard = vi.fn();
+    window.addEventListener('zephyrex:session-changed', heard);
+    signedInDestination(CONFIG);
+    window.removeEventListener('zephyrex:session-changed', heard);
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 });

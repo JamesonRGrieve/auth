@@ -37,3 +37,20 @@ export function csrfHeaders(method: string): Record<string, string> {
   const token = csrfToken();
   return token === null ? {} : { [CSRF_HEADER]: token };
 }
+
+/**
+ * The window event zephyrex's shell listens for to read the session again. It must equal
+ * zephyrex's SESSION_CHANGED_EVENT ('zephyrex:session-changed'); zephyrex depends on this
+ * package, so this package cannot import it and pins the same text instead.
+ */
+const SESSION_CHANGED_EVENT = 'zephyrex:session-changed';
+
+/**
+ * Tells the shell the session cookie was just set or cleared, so the signed-in user it shows and
+ * its per-session cache update at once instead of on the next focus. Does nothing on the server.
+ */
+export function notifySessionChanged(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
+  }
+}
