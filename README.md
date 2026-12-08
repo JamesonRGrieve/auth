@@ -57,6 +57,16 @@ where the browser supports it.
 For OAuth sign-in, list the providers in the router config (`oauthProviders: ['google']`) and allow
 `<app>/user/close/<provider>` as a redirect URI on the server.
 
+Some server actions need a recent sign-in: issuing an API key, consenting to an account merge, and
+turning off or deleting a verified second factor. Wrap such a call in `useStepUp().guard`. On the
+server's `step_up_required` refusal it opens a dialog that signs the same account in again (a
+passkey or the password, then the second factor) and sends the call once more, exactly once.
+`StepUpProvider` must be mounted inside `AuthServerProvider`, with the ways the app lets people
+sign in (`{ password, passkey, oauthProviders }`). zephyrex's `ZephyrexApp` mounts it. An account
+that signs in only through a provider leaves the page and comes back, and is asked to do the action
+once more. `guard` rejects with `StepUpCancelledError` when the dialog is closed or the server still
+refuses, and with `AccountSwitchedError` when a different account signed in (it is signed out).
+
 The root export carries the primary components, hooks and helpers. Less common modules are importable by path, e.g. `@zephyrex/auth/oauth2/OAuth` or `@zephyrex/auth/auth.middleware`. The account page the router lands on after sign-in (`manage.path`) is the app's own, mounted through the router's `additionalPages`.
 
 The package is ESM, compiled for bundlers (Next.js, Vite).

@@ -21,6 +21,11 @@ export { SecondFactor } from './mfa/SecondFactor';
 export { default as LdapSignIn, LDAP_PAGE, LdapSignInLink } from './directory/LdapSignIn';
 export { LDAP_ENDPOINT, ldapLogin, ldapProblem, listDirectories } from './directory/ldapApi';
 export type { Directory } from './directory/ldapApi';
+// Signing the same account in again when the server asks for a recent sign-in (a step-up).
+export { StepUpCancelledError, StepUpProvider, useStepUp } from './stepUp/StepUp';
+export type { StepUp, StepUpMethods } from './stepUp/StepUp';
+export { AccountSwitchedError, isStepUpRefusal, reauthenticate, STEP_UP_REQUIRED } from './stepUp/reauthenticate';
+export type { SignInMethods, StepUpCredential, StepUpRefusal } from './stepUp/reauthenticate';
 // Passkeys and security keys: signing in here, registering them in @zephyrex/webauthn-consumer.
 export { PasskeySignIn } from './webauthn/PasskeySignIn';
 export { ceremonyProblem, CreationCeremonySchema, createPasskey, passkeysSupported } from './webauthn/webauthnApi';
