@@ -366,7 +366,7 @@ export function StepUpProvider({ methods, children }: { methods: StepUpMethods; 
         try {
           return await action();
         } catch (error) {
-          if (!(error instanceof Error) || !isStepUpRefusal(error)) {
+          if (!isStepUpRefusal(error)) {
             throw error;
           }
           await signInAgain(error);
@@ -374,7 +374,7 @@ export function StepUpProvider({ methods, children }: { methods: StepUpMethods; 
         try {
           return await action();
         } catch (error) {
-          if (error instanceof Error && isStepUpRefusal(error)) {
+          if (isStepUpRefusal(error)) {
             throw new StepUpCancelledError('Not saved: the server still asks for a more recent sign-in.');
           }
           throw error;

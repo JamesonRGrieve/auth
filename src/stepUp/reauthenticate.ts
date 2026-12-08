@@ -33,10 +33,18 @@ export type StepUpRefusal = Error & {
   signInMethods?: SignInMethods | undefined;
 };
 
-/** Whether `error` asks for a recent sign-in. Recognised by its code, so either client's error counts. */
-export function isStepUpRefusal(error: Error): error is StepUpRefusal {
+/**
+ * Whether `error` asks for a recent sign-in. Recognised by its code, so either client's error counts.
+ * Generic, as zephyrex's `isStepUpRequired` and `isAbortError` are, so a catch clause's variable goes
+ * in as it is, with no cast.
+ */
+export function isStepUpRefusal<E>(error: E): error is E & StepUpRefusal {
   return (
-    'code' in error && error.code === STEP_UP_REQUIRED && 'maxAgeSeconds' in error && typeof error.maxAgeSeconds === 'number'
+    error instanceof Error &&
+    'code' in error &&
+    error.code === STEP_UP_REQUIRED &&
+    'maxAgeSeconds' in error &&
+    typeof error.maxAgeSeconds === 'number'
   );
 }
 

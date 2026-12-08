@@ -46,6 +46,20 @@ describe('isStepUpRefusal', () => {
     expect(isStepUpRefusal(new Refusal('Sign in again'))).toBe(true);
     expect(isStepUpRefusal(new AuthApiError(401, 'Signed out'))).toBe(false);
     expect(isStepUpRefusal(new Error('step_up_required'))).toBe(false);
+    expect(isStepUpRefusal({ code: 'step_up_required', maxAgeSeconds: 900 })).toBe(false);
+  });
+
+  it('narrows a catch clause’s variable as it is, with no cast', () => {
+    let maxAgeSeconds: number | null = null;
+    try {
+      throw new Refusal('Sign in again');
+    } catch (error) {
+      // Strict tsc: the catch variable is unknown, and the guard alone makes its fields readable.
+      if (isStepUpRefusal(error)) {
+        maxAgeSeconds = error.maxAgeSeconds;
+      }
+    }
+    expect(maxAgeSeconds).toBe(900);
   });
 });
 
