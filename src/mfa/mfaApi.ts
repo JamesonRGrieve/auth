@@ -37,6 +37,20 @@ export async function passwordLogin(
   });
 }
 
+const REAUTHENTICATE_ENDPOINT = '/v1/user/reauthenticate';
+
+/**
+ * The password proven again inside the current session (step-up, server 192b673b): the same session
+ * renewed with a fresh sign-in time, or a challenge for the second factor, which renews it once
+ * answered at /authorize/mfa. A wrong password is a 401 that leaves the session signed in.
+ */
+export async function reauthenticateWithPassword(authServer: string, password: string): Promise<LoginAnswer> {
+  return authRequest(`${authServer}${REAUTHENTICATE_ENDPOINT}`, LoginAnswerSchema, {
+    method: 'POST',
+    body: { password },
+  });
+}
+
 /** Step two: trade the challenge and a current TOTP or recovery code for a session. */
 export async function completeMfaLogin(authServer: string, challengeToken: string, code: string): Promise<LoginSession> {
   return authRequest(`${authServer}${AUTHORIZE_MFA_ENDPOINT}`, LoginSessionSchema, {

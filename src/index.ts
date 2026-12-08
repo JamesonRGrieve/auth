@@ -40,7 +40,7 @@ export type { IdentityProvider, SamlReturn } from './saml/samlApi';
 export { StepUpCancelledError, StepUpProvider, useStepUp } from './stepUp/StepUp';
 export type { StepUp, StepUpMethods } from './stepUp/StepUp';
 export { AccountSwitchedError, isStepUpRefusal, reauthenticate, STEP_UP_REQUIRED } from './stepUp/reauthenticate';
-export type { SignInMethods, StepUpCredential, StepUpRefusal } from './stepUp/reauthenticate';
+export type { NamedProvider, SignInMethods, StepUpCredential, StepUpRefusal } from './stepUp/reauthenticate';
 // Passkeys and security keys: signing in here, registering them in @zephyrex/webauthn-consumer.
 export { PasskeySignIn } from './webauthn/PasskeySignIn';
 export { ceremonyProblem, CreationCeremonySchema, createPasskey, passkeysSupported } from './webauthn/webauthnApi';

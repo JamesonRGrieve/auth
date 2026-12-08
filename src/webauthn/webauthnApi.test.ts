@@ -8,6 +8,7 @@ import {
   CreationCeremonySchema,
   createPasskey,
   passkeysSupported,
+  reauthenticateWithPasskey,
   signInWithPasskey,
 } from './webauthnApi';
 
@@ -81,6 +82,21 @@ describe('the WebAuthn ceremonies', () => {
     );
     await signInWithPasskey(SERVER, null);
     expect(sentBody(fetchMock, 0)).toBe('{}');
+  });
+
+  it('proves a passkey again inside the session: no account sent, since the session names it', async () => {
+    browser = fakeBrowser(new FakeCredential(ASSERTION));
+    const fetchMock = server(
+      { status: HTTP_OK, body: { ceremony_id: 'c3', public_key: REQUEST_OPTIONS } },
+      { status: HTTP_OK, body: { token: 'jwt', user: {}, preferences: {}, teams: [] } },
+    );
+    await reauthenticateWithPasskey(SERVER);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      `${SERVER}/v1/webauthn/reauthenticate/options`,
+      `${SERVER}/v1/webauthn/reauthenticate/verify`,
+    ]);
+    expect(sentBody(fetchMock, 0)).toBe('{}');
+    expect(sentBody(fetchMock, 1)).toBe(JSON.stringify({ ceremony_id: 'c3', credential: ASSERTION }));
   });
 
   it('answers a second-factor challenge with a security key, naming the challenge both ways', async () => {

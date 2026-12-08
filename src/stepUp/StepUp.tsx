@@ -27,8 +27,10 @@ import {
   type Account,
   AccountSwitchedError,
   confirmAccount,
-  type StepUpCredential,
   isStepUpRefusal,
+  type NamedProvider,
+  type SignInMethods,
+  type StepUpCredential,
   reauthenticate,
   signedInAccount,
   startProviderStepUp,
@@ -97,12 +99,28 @@ interface Asking {
   cancel: (error: Error) => void;
 }
 
+/** The app's ways in, in the server's shape, for a server that does not name the account's own. */
+const fromApp = (methods: StepUpMethods): SignInMethods => ({
+  password: methods.password,
+  passkey: methods.passkey,
+  oauth: methods.oauthProviders.map((id) => ({ id, name: id })),
+  saml: [],
+});
+
+/** Said when nothing here can sign the account in again: on a device paired from another one, say. */
+export const NO_WAY_HERE =
+  'This device can’t sign you in again: your account has no password or passkey it can use here. Sign out, sign in on this device again, then do this once more.';
+
+/** For an account that signs in through an organisation's SAML provider, which can't sign it in again from here yet. */
+const samlNote = (providers: readonly NamedProvider[]): string =>
+  `Your account signs in through ${providers.map(({ name }) => name).join(', ')}, which can’t sign you in again from here. To use it, sign out, sign in through it, then do this once more.`;
+
 /** One sign-in again for every action waiting on it. */
 function StepUpDialog({ asking, methods: appMethods }: { asking: Asking; methods: StepUpMethods }): ReactNode {
-  // The account's own ways in when the server names them; until then, every way the app offers.
-  const named = asking.refusal.signInMethods;
-  const methods: StepUpMethods =
-    named === undefined ? appMethods : { password: named.password, passkey: named.passkey, oauthProviders: named.oauth };
+  // Exactly the account's own ways in when the server names them; until then, every way the app offers.
+  const methods = asking.refusal.signInMethods ?? fromApp(appMethods);
+  const passkeyHere = methods.passkey && passkeysSupported();
+  const nothingHere = !methods.password && !passkeyHere && methods.oauth.length === 0;
   const authServer = useAuthServer();
   const passwordId = useId();
   const [account, setAccount] = useState<Account | null>(null);
@@ -187,7 +205,7 @@ function StepUpDialog({ asking, methods: appMethods }: { asking: Asking; methods
     void attempt({ kind: 'password', password });
   };
 
-  const viaProvider = async (provider: string): Promise<void> => {
+  const viaProvider = async (provider: NamedProvider['id']): Promise<void> => {
     if (account === null) {
       return;
     }
@@ -220,15 +238,11 @@ function StepUpDialog({ asking, methods: appMethods }: { asking: Asking; methods
           <DialogDescription>{asking.refusal.message}</DialogDescription>
         </DialogHeader>
         {account !== null && <p className='text-sm'>Signed in as {account.email}</p>}
-        {challenge === null && !methods.password && !methods.passkey && methods.oauthProviders.length === 0 && (
-          <p className='text-sm'>
-            Your account signs in through your organisation, which can’t sign you in again from here. Sign out, sign in again
-            through it, then do this once more.
-          </p>
-        )}
+        {challenge === null && nothingHere && methods.saml.length === 0 && <p className='text-sm'>{NO_WAY_HERE}</p>}
+        {challenge === null && methods.saml.length > 0 && <p className='text-sm'>{samlNote(methods.saml)}</p>}
         {challenge === null ? (
           <div className='grid gap-3'>
-            {methods.passkey && passkeysSupported() && (
+            {passkeyHere && (
               <Button
                 type='button'
                 variant='outline'
@@ -253,21 +267,21 @@ function StepUpDialog({ asking, methods: appMethods }: { asking: Asking; methods
                 </Button>
               </form>
             )}
-            {methods.oauthProviders.length > 0 && (
+            {methods.oauth.length > 0 && (
               <div className='grid gap-2'>
                 <p className='text-sm text-muted-foreground'>
                   Signing in with a provider leaves this page and brings you back. Anything typed here is lost: do the action
                   again once you are back.
                 </p>
-                {methods.oauthProviders.map((provider) => (
+                {methods.oauth.map((provider) => (
                   <Button
-                    key={provider}
+                    key={provider.id}
                     type='button'
                     variant='outline'
                     disabled={busy || account === null}
-                    onClick={() => void viaProvider(provider)}
+                    onClick={() => void viaProvider(provider.id)}
                   >
-                    Sign in again with {provider}
+                    Sign in again with {provider.name}
                   </Button>
                 ))}
               </div>

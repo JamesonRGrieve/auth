@@ -1,28 +1,36 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Signing in again for an action that needs a recent sign-in (the server's step-up, 401
-// `step_up_required`). The server call is behind `reauthenticate` alone. Until the server's own
-// re-authentication route lands, it is a fresh sign-in at /v1/user/authorize for the account already
-// signed in. That leaves the old session row in place, so each step-up adds one. The server does
-// not check that the person signing in is the one already signed in, so the account is checked
-// here after every way in, and a different account is signed out at once.
+// `step_up_required`). The server call is behind `reauthenticate` alone. From server 192b673b the
+// password or passkey is proven again inside the current session (/v1/user/reauthenticate and
+// /v1/webauthn/reauthenticate): the same session is renewed, and the session names the account, so
+// no other account can sign in. An older server answers those routes 404, and then it is a fresh
+// sign-in at /v1/user/authorize for the account already signed in: that leaves the old session row
+// in place, and since that server does not check who signs in, the account is checked after every
+// way in there, and a different account is signed out at once.
 import { setCookie } from 'cookies-next/client';
 import { z } from 'zod';
 import { AuthApiError, authRequest, authSend } from '../lib/api';
 import { notifySessionChanged } from '../lib/session';
-import { isMfaChallenge, type MfaChallenge, passwordLogin } from '../mfa/mfaApi';
+import { isMfaChallenge, type MfaChallenge, passwordLogin, reauthenticateWithPassword } from '../mfa/mfaApi';
 import { beginSignIn } from '../oauth2/signIn';
 import { cookieDomainOptions } from '../publicEnv';
-import { signInWithPasskey } from '../webauthn/webauthnApi';
+import { reauthenticateWithPasskey, signInWithPasskey } from '../webauthn/webauthnApi';
 
 /** The `detail.code` of the server's step-up refusal. */
 export const STEP_UP_REQUIRED = 'step_up_required';
 
-/** How the account can sign in, as the server names it in the refusal (from the push after 7bf21792). */
+/** An identity provider the account signs in through: its id for the server, its name for people. */
+export interface NamedProvider {
+  id: string;
+  name: string;
+}
+
+/** How the account can sign in again, as the server names it in the refusal (server 192b673b). */
 export interface SignInMethods {
   password: boolean;
   passkey: boolean;
-  oauth: readonly string[];
-  saml: readonly string[];
+  oauth: readonly NamedProvider[];
+  saml: readonly NamedProvider[];
 }
 
 /** The step-up refusal as zephyrex's clients throw it (StepUpRequiredError), read by its shape. */
@@ -57,6 +65,7 @@ const CurrentUserSchema = z.object({ user: AccountSchema }).transform(({ user })
 const USER_ENDPOINT = '/v1/user';
 const LOGOUT_ENDPOINT = '/v1/user/logout';
 const UNAUTHORIZED = 401;
+const NOT_FOUND = 404;
 
 /** The account this browser is signed in as now. */
 export async function signedInAccount(authServer: string): Promise<Account> {
@@ -99,12 +108,21 @@ export async function confirmAccount(authServer: string, accountId: Account['id'
 /** A credential the dialog collects: the account's password, or one of its passkeys. */
 export type StepUpCredential = { kind: 'password'; password: string } | { kind: 'passkey' };
 
-/**
- * Signs `expected` in again with `credential`: null once the browser holds a fresh session for that
- * same account, or the second factor's challenge when the account has one (answer it, then call
- * `confirmAccount`). The email sent is always the signed-in account's, never one typed.
- */
-export async function reauthenticate(
+/** Whether a server older than 192b673b answered: it has no reauthenticate routes. */
+const routeMissing = <E>(error: E): boolean => error instanceof AuthApiError && error.status === NOT_FOUND;
+
+/** Proves `credential` again inside the current session: null once renewed, or the second factor's challenge. */
+async function renewSession(authServer: string, credential: StepUpCredential): Promise<MfaChallenge | null> {
+  if (credential.kind === 'passkey') {
+    await reauthenticateWithPasskey(authServer);
+    return null;
+  }
+  const answer = await reauthenticateWithPassword(authServer, credential.password);
+  return isMfaChallenge(answer) ? answer : null;
+}
+
+/** An older server's way: a fresh sign-in as `expected`, checked to be that account. */
+async function signInAgain(
   authServer: string,
   expected: Account,
   credential: StepUpCredential,
@@ -119,6 +137,27 @@ export async function reauthenticate(
   }
   await confirmAccount(authServer, expected.id);
   return null;
+}
+
+/**
+ * Signs `expected` in again with `credential`: null once the browser's session has a fresh sign-in,
+ * or the second factor's challenge when the account has one (answer it, then call `confirmAccount`).
+ * The current session is renewed where the server can (192b673b); an older one gets a fresh sign-in
+ * with the signed-in account's own email, never one typed.
+ */
+export async function reauthenticate(
+  authServer: string,
+  expected: Account,
+  credential: StepUpCredential,
+): Promise<MfaChallenge | null> {
+  try {
+    return await renewSession(authServer, credential);
+  } catch (error) {
+    if (!routeMissing(error)) {
+      throw error;
+    }
+  }
+  return signInAgain(authServer, expected, credential);
 }
 
 /** Where a step-up through an identity provider is remembered until the browser comes back. */

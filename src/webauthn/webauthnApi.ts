@@ -113,6 +113,23 @@ export async function signInWithPasskey(authServer: string, email: string | null
   });
 }
 
+/**
+ * Proves one of the signed-in account's own passkeys again inside the current session (step-up,
+ * server 192b673b). The session names the account, so nothing is sent to choose one; the passkey is
+ * both factors, so no challenge follows. Resolves once the server renewed the session.
+ */
+export async function reauthenticateWithPasskey(authServer: string): Promise<void> {
+  const opened = await authRequest(`${authServer}${WEBAUTHN_ENDPOINT}/reauthenticate/options`, RequestCeremonySchema, {
+    method: 'POST',
+    body: {},
+  });
+  const credential = await getPasskey(opened.public_key);
+  await authRequest(`${authServer}${WEBAUTHN_ENDPOINT}/reauthenticate/verify`, SignedInSchema, {
+    method: 'POST',
+    body: { ceremony_id: opened.ceremony_id, credential },
+  });
+}
+
 /** Answers a second-factor challenge with one of the account's security keys; resolves once signed in. */
 export async function answerWithSecurityKey(authServer: string, challengeToken: string): Promise<void> {
   const opened = await authRequest(`${authServer}${WEBAUTHN_ENDPOINT}/mfa/options`, RequestCeremonySchema, {
