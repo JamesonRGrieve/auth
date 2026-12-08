@@ -14,6 +14,7 @@ import Register, { type RegisterProps } from './Register';
 import LdapSignIn, { LDAP_PAGE } from './directory/LdapSignIn';
 import deepMerge from './lib/objects';
 import Close, { type CloseProps } from './oauth2/Close';
+import RadiusSignIn, { RADIUS_PAGE } from './radius/RadiusSignIn';
 
 export { useAuthentication } from './useAuthentication';
 
@@ -40,6 +41,8 @@ export type AuthenticationConfig = {
   magic: RouterPageProps & { props?: MagicLinkProps };
   /** Directory (LDAP) sign-in, offered when `authModes.ldap` is on; `/ldap` when unset. */
   ldap?: RouterPageProps | undefined;
+  /** RADIUS sign-in, offered when `authModes.radius` is on; `/radius` when unset. */
+  radius?: RouterPageProps | undefined;
   logout: RouterPageProps & { props?: LogoutProps };
   error: RouterPageProps & { props?: ErrorPageProps };
   authModes: {
@@ -53,6 +56,12 @@ export type AuthenticationConfig = {
      * when unset.
      */
     ldap?: boolean | undefined;
+    /**
+     * RADIUS sign-in (the server's radius_consumer). Linked from the welcome page only while the
+     * server lists at least one RADIUS server, so a server without the extension shows nothing. Off
+     * when unset.
+     */
+    radius?: boolean | undefined;
   };
   /**
    * Other ways to sign in that the app mounts through `additionalPages` (e.g. pairing with a
@@ -157,6 +166,7 @@ export default function AuthRouter({
     .set(mergedConfig.close.path, <Close {...mergedConfig.close.props} />)
     .set(mergedConfig.magic.path, <MagicLink {...mergedConfig.magic.props} />)
     .set((mergedConfig.ldap ?? LDAP_PAGE).path, <LdapSignIn />)
+    .set((mergedConfig.radius ?? RADIUS_PAGE).path, <RadiusSignIn />)
     .set(mergedConfig.logout.path, <Logout {...mergedConfig.logout.props} />)
     .set(mergedConfig.error.path, <ErrorPage {...mergedConfig.error.props} />);
   for (const [pagePath, page] of Object.entries(additionalPages)) {

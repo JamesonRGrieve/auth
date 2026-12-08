@@ -49,8 +49,15 @@ The router config's `authModes` picks how users sign in:
   config's `ldap.path`) only once the server's public `/v1/auth/ldap/directories` lists at least one
   directory: a server without the extension, or with no directory, shows no link. The list is read
   once per page.
+- `radius`: a username and password a RADIUS server checks, through the server's `radius_consumer`.
+  Off by default. Turned on, the welcome page links to the RADIUS sign-in page (`/radius` under
+  `authPath`, or the config's `radius.path`) only once the server's public `/v1/auth/radius/servers`
+  lists at least one server. The page answers the RADIUS server's own challenges (a one-time code,
+  or another question in its reply message), at most five in a row, then the account's second factor
+  if it has one.
 
-The defaults are `{ basic: true, magical: false, passkey: false }`, and `ldap` is off when unset.
+The defaults are `{ basic: true, magical: false, passkey: false }`, and `ldap` and `radius` are off
+when unset.
 Whatever the modes, a second-factor challenge that offers a security key can be answered with one
 where the browser supports it.
 

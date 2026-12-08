@@ -20,6 +20,7 @@ import { signedInDestination } from './lib/afterSignIn';
 import { AuthApiError, authSend } from './lib/api';
 import OAuth from './oauth2/OAuth';
 import { oauth2ProviderDisplay } from './oauth2/OAuthProviders';
+import { RadiusSignInLink } from './radius/RadiusSignIn';
 import { useAuthentication } from './useAuthentication';
 import { cookieDomainOptions } from './utils';
 import { PasskeySignIn } from './webauthn/PasskeySignIn';
@@ -193,6 +194,7 @@ export default function Identify({
         )}
 
         <LdapSignInLink />
+        <RadiusSignInLink />
 
         {authConfig.signInAlternatives.map(({ label, path }) => (
           <Link key={path} href={`${authConfig.authPath}${path}`} className='text-sm text-center underline'>

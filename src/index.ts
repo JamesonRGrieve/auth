@@ -21,6 +21,9 @@ export { SecondFactor } from './mfa/SecondFactor';
 export { default as LdapSignIn, LDAP_PAGE, LdapSignInLink } from './directory/LdapSignIn';
 export { LDAP_ENDPOINT, ldapLogin, ldapProblem, listDirectories } from './directory/ldapApi';
 export type { Directory } from './directory/ldapApi';
+export { default as RadiusSignIn, MAX_RADIUS_ROUNDS, RADIUS_PAGE, RadiusSignInLink } from './radius/RadiusSignIn';
+export { answerRadiusChallenge, listRadiusServers, RADIUS_ENDPOINT, radiusLogin, radiusProblem } from './radius/radiusApi';
+export type { RadiusChallenge, RadiusServer, RadiusStep } from './radius/radiusApi';
 // Signing the same account in again when the server asks for a recent sign-in (a step-up).
 export { StepUpCancelledError, StepUpProvider, useStepUp } from './stepUp/StepUp';
 export type { StepUp, StepUpMethods } from './stepUp/StepUp';
