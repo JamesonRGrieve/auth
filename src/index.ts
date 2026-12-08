@@ -32,7 +32,15 @@ export { underRoute } from './routes';
 // Context and hooks.
 export { AuthenticationContext } from './AuthenticationContext';
 export { AuthServerProvider, useAuthServer } from './AuthServerContext';
-export { CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE, SESSION_CREDENTIALS, csrfHeaders, hasSession } from './lib/session';
+export {
+  CSRF_COOKIE,
+  CSRF_HEADER,
+  SESSION_CHANGED_EVENT,
+  SESSION_COOKIE,
+  SESSION_CREDENTIALS,
+  csrfHeaders,
+  hasSession,
+} from './lib/session';
 export { etagOf } from './lib/version';
 export type { Versioned } from './lib/version';
 export { useAuthentication } from './useAuthentication';

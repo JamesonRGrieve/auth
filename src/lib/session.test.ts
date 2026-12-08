@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { deleteCookie, setCookie } from 'cookies-next/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SESSION_CHANGED_EVENT as PUBLIC_SESSION_CHANGED_EVENT } from '../index';
 import { csrfHeaders, hasSession, notifySessionChanged } from './session';
 
 describe('csrfHeaders', () => {
@@ -41,13 +42,19 @@ describe('hasSession', () => {
   });
 });
 
+describe('SESSION_CHANGED_EVENT', () => {
+  it('is exported from the package root with the name zephyrex re-exports', () => {
+    // Apps already listen for this exact text: renaming it is a breaking change.
+    expect(PUBLIC_SESSION_CHANGED_EVENT).toBe('zephyrex:session-changed');
+  });
+});
+
 describe('notifySessionChanged', () => {
-  it("dispatches zephyrex's session-changed event on the window, once", () => {
+  it('dispatches SESSION_CHANGED_EVENT on the window, once', () => {
     const heard = vi.fn();
-    // The literal zephyrex's SESSION_CHANGED_EVENT holds: the two must not drift apart.
-    window.addEventListener('zephyrex:session-changed', heard);
+    window.addEventListener(PUBLIC_SESSION_CHANGED_EVENT, heard);
     notifySessionChanged();
-    window.removeEventListener('zephyrex:session-changed', heard);
+    window.removeEventListener(PUBLIC_SESSION_CHANGED_EVENT, heard);
     expect(heard).toHaveBeenCalledTimes(1);
   });
 });

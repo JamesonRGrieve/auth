@@ -39,11 +39,10 @@ export function csrfHeaders(method: string): Record<string, string> {
 }
 
 /**
- * The window event zephyrex's shell listens for to read the session again. It must equal
- * zephyrex's SESSION_CHANGED_EVENT ('zephyrex:session-changed'); zephyrex depends on this
- * package, so this package cannot import it and pins the same text instead.
+ * The window event zephyrex's shell listens for to read the session again. zephyrex depends on
+ * this package, so the name is defined here once and zephyrex re-exports it.
  */
-const SESSION_CHANGED_EVENT = 'zephyrex:session-changed';
+export const SESSION_CHANGED_EVENT = 'zephyrex:session-changed';
 
 /**
  * Tells the shell the session cookie was just set or cleared, so the signed-in user it shows and
