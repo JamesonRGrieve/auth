@@ -15,6 +15,7 @@ import LdapSignIn, { LDAP_PAGE } from './directory/LdapSignIn';
 import deepMerge from './lib/objects';
 import Close, { type CloseProps } from './oauth2/Close';
 import RadiusSignIn, { RADIUS_PAGE } from './radius/RadiusSignIn';
+import SamlSignIn, { SAML_DONE_SUFFIX, SAML_PAGE, SamlDone } from './saml/SamlSignIn';
 
 export { useAuthentication } from './useAuthentication';
 
@@ -43,6 +44,11 @@ export type AuthenticationConfig = {
   ldap?: RouterPageProps | undefined;
   /** RADIUS sign-in, offered when `authModes.radius` is on; `/radius` when unset. */
   radius?: RouterPageProps | undefined;
+  /**
+   * SAML sign-in, offered when `authModes.saml` is on; `/saml` when unset. The server sends the
+   * browser back to `<path>/done` on the app's own origin.
+   */
+  saml?: RouterPageProps | undefined;
   logout: RouterPageProps & { props?: LogoutProps };
   error: RouterPageProps & { props?: ErrorPageProps };
   authModes: {
@@ -62,6 +68,11 @@ export type AuthenticationConfig = {
      * when unset.
      */
     radius?: boolean | undefined;
+    /**
+     * SAML sign-in (the server's saml_consumer): one welcome-page button per identity provider the
+     * server lists, so a server without the extension shows nothing. Off when unset.
+     */
+    saml?: boolean | undefined;
   };
   /**
    * Other ways to sign in that the app mounts through `additionalPages` (e.g. pairing with a
@@ -167,6 +178,8 @@ export default function AuthRouter({
     .set(mergedConfig.magic.path, <MagicLink {...mergedConfig.magic.props} />)
     .set((mergedConfig.ldap ?? LDAP_PAGE).path, <LdapSignIn />)
     .set((mergedConfig.radius ?? RADIUS_PAGE).path, <RadiusSignIn />)
+    .set((mergedConfig.saml ?? SAML_PAGE).path, <SamlSignIn />)
+    .set(`${(mergedConfig.saml ?? SAML_PAGE).path}${SAML_DONE_SUFFIX}`, <SamlDone />)
     .set(mergedConfig.logout.path, <Logout {...mergedConfig.logout.props} />)
     .set(mergedConfig.error.path, <ErrorPage {...mergedConfig.error.props} />);
   for (const [pagePath, page] of Object.entries(additionalPages)) {

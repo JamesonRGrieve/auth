@@ -55,9 +55,18 @@ The router config's `authModes` picks how users sign in:
   lists at least one server. The page answers the RADIUS server's own challenges (a one-time code,
   or another question in its reply message), at most five in a row, then the account's second factor
   if it has one.
+- `saml`: an organisation's identity provider, through the server's `saml_consumer`. Off by
+  default. Turned on, the welcome page shows one button per identity provider the server's public
+  `/v1/auth/saml/idp` lists, and none when it lists none. The browser signs in on the provider's
+  page and comes back to `<path>/done` (`/saml/done` under `authPath`, or the config's
+  `saml.path`). That page finishes only a sign-in this tab started; an account with a second factor
+  answers it there. The server sends the browser back only to an origin it trusts, so set the
+  server's `APP_URI` to the app's origin, or add the origin to `APP_CORS_ALLOWED_ORIGINS` (`*` is
+  ignored). Otherwise the server answers the login redirect with a 400, which shows on the server's
+  page, not in the app.
 
-The defaults are `{ basic: true, magical: false, passkey: false }`, and `ldap` and `radius` are off
-when unset.
+The defaults are `{ basic: true, magical: false, passkey: false }`, and `ldap`, `radius` and `saml`
+are off when unset.
 Whatever the modes, a second-factor challenge that offers a security key can be answered with one
 where the browser supports it.
 
@@ -77,6 +86,12 @@ refuses, and with `AccountSwitchedError` when a different account signed in (it 
 The root export carries the primary components, hooks and helpers. Less common modules are importable by path, e.g. `@zephyrex/auth/oauth2/OAuth` or `@zephyrex/auth/auth.middleware`. The account page the router lands on after sign-in (`manage.path`) is the app's own, mounted through the router's `additionalPages`.
 
 The package is ESM, compiled for bundlers (Next.js, Vite).
+
+## Development
+
+`pnpm install` warns of an unmet peer, `ajv@^8.12.0`, for `@hookform/resolvers`. That optional peer
+serves its ajv resolver, which this package never imports (only the zod resolver), so the warning is
+expected and harmless. Don't add ajv back to quiet it.
 
 ## License
 

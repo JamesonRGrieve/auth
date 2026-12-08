@@ -24,6 +24,18 @@ export type { Directory } from './directory/ldapApi';
 export { default as RadiusSignIn, MAX_RADIUS_ROUNDS, RADIUS_PAGE, RadiusSignInLink } from './radius/RadiusSignIn';
 export { answerRadiusChallenge, listRadiusServers, RADIUS_ENDPOINT, radiusLogin, radiusProblem } from './radius/radiusApi';
 export type { RadiusChallenge, RadiusServer, RadiusStep } from './radius/radiusApi';
+export { default as SamlSignIn, SAML_DONE_SUFFIX, SAML_PAGE, SamlDone, SamlSignInLink } from './saml/SamlSignIn';
+export {
+  listIdentityProviders,
+  readSamlReturn,
+  SAML_ENDPOINT,
+  SAML_MFA_PARAM,
+  SAML_NONCE_KEY,
+  SAML_NONCE_TTL_MS,
+  SAML_STATE_PARAM,
+  startSamlSignIn,
+} from './saml/samlApi';
+export type { IdentityProvider, SamlReturn } from './saml/samlApi';
 // Signing the same account in again when the server asks for a recent sign-in (a step-up).
 export { StepUpCancelledError, StepUpProvider, useStepUp } from './stepUp/StepUp';
 export type { StepUp, StepUpMethods } from './stepUp/StepUp';
