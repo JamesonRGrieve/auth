@@ -29,11 +29,14 @@ describe('AuthRouter (surface)', () => {
     expectTypeOf<AuthenticationConfig['error']>().not.toBeAny();
   });
 
-  it('AuthenticationConfig.authModes carries the basic/magical email modes and passkey sign-in', () => {
+  it('AuthenticationConfig.authModes carries the email modes, passkey and the optional LDAP, RADIUS and SAML', () => {
     expectTypeOf<AuthenticationConfig['authModes']>().toEqualTypeOf<{
       basic: boolean;
       magical: boolean;
       passkey: boolean;
+      ldap?: boolean | undefined;
+      radius?: boolean | undefined;
+      saml?: boolean | undefined;
     }>();
   });
 

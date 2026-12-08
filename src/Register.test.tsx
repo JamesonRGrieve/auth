@@ -31,8 +31,11 @@ const serve = (registration: () => Response): ReturnType<typeof vi.fn<typeof fet
   return fetchMock;
 };
 
-const registrations = (fetchMock: ReturnType<typeof serve>): unknown[][] =>
-  fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST');
+/** The POSTs sent: where each went, and its body as sent. */
+const registrations = (fetchMock: ReturnType<typeof serve>): { url: string; body: unknown }[] =>
+  fetchMock.mock.calls
+    .filter(([, init]) => init?.method === 'POST')
+    .map(([input, init]) => ({ url: input instanceof Request ? input.url : input.toString(), body: init?.body }));
 
 const renderRegister = (): ReturnType<typeof render> =>
   render(
@@ -75,8 +78,8 @@ describe('Register', () => {
     expect(await view.findByRole('heading', { level: 1, name: 'Check your email' })).toBeInTheDocument();
     const posts = registrations(fetchMock);
     expect(posts).toHaveLength(1);
-    expect(String(posts[0]?.[0])).toBe(`${SERVER}/v1/auth/magic-link/request`);
-    expect(JSON.parse(String(posts[0]?.[1]?.body))).toEqual({ email: 'ada@example.com', create: true });
+    expect(posts[0]?.url).toBe(`${SERVER}/v1/auth/magic-link/request`);
+    expect(JSON.parse(String(posts[0]?.body))).toEqual({ email: 'ada@example.com', create: true });
     expect(view.getByRole('status')).toHaveTextContent('Ada@Example.com');
   });
 

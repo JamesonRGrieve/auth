@@ -109,7 +109,8 @@ export function SamlDone(): ReactNode {
     read.current = true;
     const { search, hash, pathname } = window.location;
     // Neither the nonce nor the challenge stays in the address bar or the history.
-    window.history.replaceState(window.history.state, '', pathname);
+    const kept: unknown = window.history.state;
+    window.history.replaceState(kept, '', pathname);
     const found = readSamlReturn(search, hash);
     setOutcome(found);
     if (found.kind === 'signed-in') {
