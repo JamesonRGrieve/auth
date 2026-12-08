@@ -11,6 +11,7 @@ import Login, { type LoginProps } from './Login';
 import Logout, { type LogoutProps } from './Logout';
 import MagicLink, { type MagicLinkProps } from './MagicLink';
 import Register, { type RegisterProps } from './Register';
+import LdapSignIn, { LDAP_PAGE } from './directory/LdapSignIn';
 import deepMerge from './lib/objects';
 import Close, { type CloseProps } from './oauth2/Close';
 
@@ -37,6 +38,8 @@ export type AuthenticationConfig = {
   close: RouterPageProps & { props?: CloseProps };
   /** Where sign-in links land; point the server's MAGIC_LINK_BASE_URL at `<app><authPath><path>`. */
   magic: RouterPageProps & { props?: MagicLinkProps };
+  /** Directory (LDAP) sign-in, offered when `authModes.ldap` is on; `/ldap` when unset. */
+  ldap?: RouterPageProps | undefined;
   logout: RouterPageProps & { props?: LogoutProps };
   error: RouterPageProps & { props?: ErrorPageProps };
   authModes: {
@@ -44,6 +47,12 @@ export type AuthenticationConfig = {
     magical: boolean;
     /** Passkey sign-in (the server's webauthn_consumer), offered where the browser supports it. */
     passkey: boolean;
+    /**
+     * Directory sign-in (the server's ldap_consumer). Linked from the welcome page only while the
+     * server names at least one directory, so a server without the extension shows nothing. Off
+     * when unset.
+     */
+    ldap?: boolean | undefined;
   };
   /**
    * Other ways to sign in that the app mounts through `additionalPages` (e.g. pairing with a
@@ -147,6 +156,7 @@ export default function AuthRouter({
     .set(mergedConfig.register.path, <Register {...mergedConfig.register.props} />)
     .set(mergedConfig.close.path, <Close {...mergedConfig.close.props} />)
     .set(mergedConfig.magic.path, <MagicLink {...mergedConfig.magic.props} />)
+    .set((mergedConfig.ldap ?? LDAP_PAGE).path, <LdapSignIn />)
     .set(mergedConfig.logout.path, <Logout {...mergedConfig.logout.props} />)
     .set(mergedConfig.error.path, <ErrorPage {...mergedConfig.error.props} />);
   for (const [pagePath, page] of Object.entries(additionalPages)) {

@@ -15,6 +15,7 @@ import { LuUser } from 'react-icons/lu';
 import { z } from 'zod';
 import AuthCard from './AuthCard';
 import { Alert } from './components/ui/alert';
+import { LdapSignInLink } from './directory/LdapSignIn';
 import { signedInDestination } from './lib/afterSignIn';
 import { AuthApiError, authSend } from './lib/api';
 import OAuth from './oauth2/OAuth';
@@ -190,6 +191,8 @@ export default function Identify({
             </Link>
           </p>
         )}
+
+        <LdapSignInLink />
 
         {authConfig.signInAlternatives.map(({ label, path }) => (
           <Link key={path} href={`${authConfig.authPath}${path}`} className='text-sm text-center underline'>

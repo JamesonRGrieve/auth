@@ -18,6 +18,9 @@ export { MfaChallenge } from './mfa/MfaChallenge';
 export { passwordLogin, completeMfaLogin, isMfaChallenge } from './mfa/mfaApi';
 export type { MfaChallenge as MfaLoginChallenge, LoginAnswer } from './mfa/mfaApi';
 export { SecondFactor } from './mfa/SecondFactor';
+export { default as LdapSignIn, LDAP_PAGE, LdapSignInLink } from './directory/LdapSignIn';
+export { LDAP_ENDPOINT, ldapLogin, ldapProblem, listDirectories } from './directory/ldapApi';
+export type { Directory } from './directory/ldapApi';
 // Passkeys and security keys: signing in here, registering them in @zephyrex/webauthn-consumer.
 export { PasskeySignIn } from './webauthn/PasskeySignIn';
 export { ceremonyProblem, CreationCeremonySchema, createPasskey, passkeysSupported } from './webauthn/webauthnApi';

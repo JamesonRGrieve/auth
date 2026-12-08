@@ -44,10 +44,15 @@ The router config's `authModes` picks how users sign in:
 - `magical`: a link emailed to them. It cannot be combined with `basic`.
 - `passkey`: a passkey, through the server's `webauthn_consumer`, offered where the browser supports
   it.
+- `ldap`: a directory's username and password, through the server's `ldap_consumer`. Off by default.
+  Turned on, the welcome page links to the directory sign-in page (`/ldap` under `authPath`, or the
+  config's `ldap.path`) only once the server's public `/v1/auth/ldap/directories` lists at least one
+  directory: a server without the extension, or with no directory, shows no link. The list is read
+  once per page.
 
-The defaults are `{ basic: true, magical: false, passkey: false }`. Whatever the modes, a
-second-factor challenge that offers a security key can be answered with one where the browser
-supports it.
+The defaults are `{ basic: true, magical: false, passkey: false }`, and `ldap` is off when unset.
+Whatever the modes, a second-factor challenge that offers a security key can be answered with one
+where the browser supports it.
 
 For OAuth sign-in, list the providers in the router config (`oauthProviders: ['google']`) and allow
 `<app>/user/close/<provider>` as a redirect URI on the server.
