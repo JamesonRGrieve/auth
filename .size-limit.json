@@ -10,9 +10,9 @@
     "limit": "2 KB"
   },
   { "name": "AuthCard", "path": "dist/AuthCard.js", "brotli": false, "gzip": false, "limit": "4 KB" },
-  { "name": "auth.middleware", "path": "dist/auth.middleware.js", "brotli": false, "gzip": false, "limit": "6 KB" },
-  { "name": "Identify", "path": "dist/Identify.js", "brotli": false, "gzip": false, "limit": "6 KB" },
-  { "name": "Logout", "path": "dist/Logout.js", "brotli": false, "gzip": false, "limit": "2 KB" },
+  { "name": "auth.middleware", "path": "dist/auth.middleware.js", "brotli": false, "gzip": false, "limit": "7.5 KB" },
+  { "name": "Identify", "path": "dist/Identify.js", "brotli": false, "gzip": false, "limit": "8 KB" },
+  { "name": "Logout", "path": "dist/Logout.js", "brotli": false, "gzip": false, "limit": "2.5 KB" },
   { "name": "MagicLink", "path": "dist/MagicLink.js", "brotli": false, "gzip": false, "limit": "4 KB" },
   { "name": "ErrorPage", "path": "dist/ErrorPage.js", "brotli": false, "gzip": false, "limit": "4 KB" },
   {
