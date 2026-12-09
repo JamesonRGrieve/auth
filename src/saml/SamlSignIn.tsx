@@ -6,8 +6,8 @@ import Link from 'next/link.js';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import AuthCard from '../AuthCard';
 import type { AuthenticationConfig } from '../Router';
-import { signedInDestination } from '../lib/afterSignIn';
 import { useChoices } from '../hooks/useChoices';
+import { signedInDestination } from '../lib/afterSignIn';
 import { SecondFactor } from '../mfa/SecondFactor';
 import { useAuthentication } from '../useAuthentication';
 import {
