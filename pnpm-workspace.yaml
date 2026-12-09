@@ -7,3 +7,9 @@ overrides:
 allowBuilds:
   esbuild: true
   unrs-resolver: true
+  # Reviewed and left unrun (Supply Chain, 2026-12-09; pnpm 12 refuses an undecided script):
+  # core-js-pure's postinstall only prints a funding banner.
+  core-js-pure: false
+  # msw's postinstall copies its service worker only into a package.json's msw.workerDirectory;
+  # this package has none, so the script does nothing here.
+  msw: false
