@@ -8,7 +8,7 @@ import Link from 'next/link.js';
 import { type ReactNode, type SyntheticEvent, useId, useState } from 'react';
 import AuthCard from '../AuthCard';
 import { signedInDestination } from '../lib/afterSignIn';
-import { useChoices } from '../lib/choices';
+import { useChoices } from '../hooks/useChoices';
 import { SecondFactor } from '../mfa/SecondFactor';
 import type { MfaChallenge } from '../mfa/mfaApi';
 import { useAuthentication } from '../useAuthentication';

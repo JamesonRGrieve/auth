@@ -2,7 +2,8 @@
 // The public lists a signed-out sign-in offers a choice from (an LDAP server's directories, the
 // RADIUS servers), each `{ id, name }`. A list's route exists only while the server runs its
 // extension, so a 404 is an empty list: the sign-in is then not offered at all.
-import useSWR from 'swr';
+// No React here: the API modules import this, and the package root reaches server components. The
+// hook that reads a list for a page is hooks/useChoices.
 import { z } from 'zod';
 import { AuthApiError, authRequest } from './api';
 
@@ -21,19 +22,4 @@ export async function listChoices(url: string, schema: z.ZodType<Choice[]>): Pro
     }
     throw error;
   }
-}
-
-/**
- * `read`'s list for the page's life: undefined while it loads, empty when there is nothing to offer
- * (an unreachable server or a refusal included, rather than a button that cannot work). Keyed by
- * `url`, so a welcome link and its sign-in page share one request.
- */
-export function useChoices(url: string, read: () => Promise<Choice[]>): Choice[] | undefined {
-  const { data, error } = useSWR<Choice[], Error>(url, read, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: false,
-    revalidateIfStale: false,
-    shouldRetryOnError: false,
-  });
-  return error === undefined ? data : [];
 }
