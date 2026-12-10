@@ -4,10 +4,12 @@
 overrides:
   '@jgrieve/forms': file:../dynamic-form
 
+# Every dependency build script, reviewed and left unrun (Supply Chain, 2026-12-09; pnpm 12 refuses an undecided one).
 allowBuilds:
-  esbuild: true
-  unrs-resolver: true
-  # Reviewed and left unrun (Supply Chain, 2026-12-09; pnpm 12 refuses an undecided script):
+  # install.js checks its platform binary (installed as an optional package) and, if missing, fetches it.
+  esbuild: false
+  # postinstall (napi-postinstall) checks its native binding, installed as an optional package.
+  unrs-resolver: false
   # core-js-pure's postinstall only prints a funding banner.
   core-js-pure: false
   # msw's postinstall copies its service worker only into a package.json's msw.workerDirectory;
