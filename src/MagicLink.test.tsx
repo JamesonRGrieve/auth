@@ -9,6 +9,7 @@ import MagicLink from './MagicLink';
 const HTTP_OK = 200;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
+const EXPIRED = 'Invalid or expired magic-link token';
 
 const renderLanding = (): ReturnType<typeof render> =>
   render(
@@ -30,16 +31,22 @@ describe('MagicLink', () => {
   const realLocation = window.location;
   const replace = vi.fn();
 
-  const arriveWith = (search: string): void => {
-    Object.defineProperty(window, 'location', { configurable: true, value: { search, replace } });
+  // The page as opened from a link: `rest` is its query and fragment. Address-bar rewrites are recorded, not made.
+  const replaceState = vi.fn();
+  const arriveWith = (rest: string): void => {
+    const { hash, href, pathname, search } = new URL(`https://app.example.test/user/magic${rest}`);
+    Object.defineProperty(window, 'location', { configurable: true, value: { hash, href, pathname, search, replace } });
+    vi.spyOn(window.history, 'replaceState').mockImplementation(replaceState);
   };
 
   beforeEach(() => {
     replace.mockReset();
+    replaceState.mockReset();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     Object.defineProperty(window, 'location', { configurable: true, value: realLocation });
   });
 
@@ -78,10 +85,10 @@ describe('MagicLink', () => {
   });
 
   it('explains a spent or broken link', async () => {
-    reply([HTTP_UNAUTHORIZED, { detail: 'Invalid or expired magic-link token' }]);
+    reply([HTTP_UNAUTHORIZED, { detail: EXPIRED }]);
     arriveWith('?token=old');
     const view = renderLanding();
-    expect(await view.findByRole('alert')).toHaveTextContent('Invalid or expired magic-link token');
+    expect(await view.findByRole('alert')).toHaveTextContent(EXPIRED);
   });
 
   it('says sign-up is closed when the link’s address has no account', async () => {
@@ -103,6 +110,25 @@ describe('MagicLink', () => {
     arriveWith('?token=new');
     const view = renderLanding();
     expect(await view.findByRole('alert')).toHaveTextContent('This app is by invitation.');
+  });
+
+  it('reads a token the link carries in its fragment, and takes it out of the address bar', async () => {
+    const fetchMock = reply([HTTP_OK, { token: 'jwt-1', user_id: 'u1', mfa_required: false }]);
+    arriveWith('?from=mail#token=link-2');
+    renderLanding();
+    await vi.waitFor(() => {
+      expect(replace).toHaveBeenCalled();
+    });
+    expect(fetchMock).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ body: '{"token":"link-2"}' }));
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/user/magic?from=mail');
+  });
+
+  it('takes a token in the query out of the address bar too', async () => {
+    reply([HTTP_UNAUTHORIZED, { detail: EXPIRED }]);
+    arriveWith('?token=old');
+    const view = renderLanding();
+    expect(await view.findByRole('alert')).toBeInTheDocument();
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/user/magic');
   });
 
   it('refuses a link without a token, without asking the server', async () => {

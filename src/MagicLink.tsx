@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import AuthCard from './AuthCard';
 import { signedInDestination } from './lib/afterSignIn';
 import { admissionProblem, admissionRefusal } from './lib/api';
+import { clearLinkToken, linkToken } from './lib/linkToken';
 import { SecondFactor } from './mfa/SecondFactor';
 import { isMfaChallenge, type MfaChallenge, verifyMagicLink } from './mfa/mfaApi';
 import { useAuthentication } from './useAuthentication';
@@ -14,8 +15,9 @@ export type MagicLinkProps = Record<string, never>;
 type Step = { kind: 'checking' } | { kind: 'challenge'; challenge: MfaChallenge } | { kind: 'failed'; problem: string };
 
 /**
- * Where a sign-in link lands (`<authPath>/magic?token=…`; the server's MAGIC_LINK_BASE_URL). The
- * token is redeemed once: the user is signed in, or asked for their second factor first.
+ * Where a sign-in link lands (`<authPath>/magic#token=…`, or `?token=…` from links sent earlier; the
+ * server's MAGIC_LINK_BASE_URL). The token is redeemed once: the user is signed in, or asked for their
+ * second factor first. It leaves the address bar as soon as it is read.
  */
 export default function MagicLink(): ReactNode {
   const authConfig = useAuthentication();
@@ -28,7 +30,8 @@ export default function MagicLink(): ReactNode {
       return;
     }
     redeemed.current = true;
-    const token = new URLSearchParams(window.location.search).get('token') ?? '';
+    const token = linkToken();
+    clearLinkToken();
     if (token.length === 0) {
       setStep({ kind: 'failed', problem: 'This sign-in link is incomplete.' });
       return;
