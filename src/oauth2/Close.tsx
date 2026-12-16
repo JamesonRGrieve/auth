@@ -37,18 +37,19 @@ export default function Close(): ReactNode {
         }
       } catch (error) {
         const refusal = pending.kind === 'signIn' ? admissionRefusal(error) : null;
-        // A new person while sign-up is closed: the register page, which the app's middleware sends
-        // on to its waitlist (SIGNUP_DISABLED_PATH), or a 404 where it names none.
+        // Sign-up closed: the register page, which the app's middleware sends on to its waitlist
+        // (SIGNUP_DISABLED_PATH), or a 404 where it names none. By invitation: what to do instead.
         if (refusal === 'registration_closed') {
           window.location.replace(`${authConfig.authPath}${authConfig.register.path}`);
           return;
         }
-        // Sign-up by invitation, and this account's address has none: what to do about it.
-        if (refusal === 'invitation_required') {
-          setProblem(INVITATION_REQUIRED_PROBLEM);
-          return;
-        }
-        setProblem(error instanceof Error ? error.message : 'The provider’s answer could not be used.');
+        setProblem(
+          refusal === 'invitation_required'
+            ? INVITATION_REQUIRED_PROBLEM
+            : error instanceof Error
+              ? error.message
+              : 'The provider’s answer could not be used.',
+        );
       }
     })();
   }, [authConfig]);
