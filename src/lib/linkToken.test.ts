@@ -64,7 +64,8 @@ describe('clearLinkToken', () => {
     openAt('?from=mail#token=t');
     clearLinkToken();
     expect(`${window.location.pathname}${window.location.search}${window.location.hash}`).toBe(`${PAGE}?from=mail`);
-    expect(window.history.state).toEqual({ router: 'kept' });
+    const entry: { readonly state: unknown } = window.history;
+    expect(entry.state).toEqual({ router: 'kept' });
   });
 
   it('leaves an address without a token as it is', () => {

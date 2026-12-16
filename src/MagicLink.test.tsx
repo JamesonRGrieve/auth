@@ -119,7 +119,10 @@ describe('MagicLink', () => {
     await vi.waitFor(() => {
       expect(replace).toHaveBeenCalled();
     });
-    expect(fetchMock).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ body: '{"token":"link-2"}' }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${SERVER}/v1/auth/magic-link/verify`,
+      expect.objectContaining({ body: '{"token":"link-2"}' }),
+    );
     expect(replaceState).toHaveBeenCalledWith(null, '', '/user/magic?from=mail');
   });
 

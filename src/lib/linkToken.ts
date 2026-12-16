@@ -43,6 +43,8 @@ export function withoutLinkToken(href: string): string {
 export function clearLinkToken(): void {
   const { hash, href, search } = window.location;
   if (new URLSearchParams(search).has(TOKEN) || fragmentOf(hash).has(TOKEN)) {
-    window.history.replaceState(window.history.state, '', withoutLinkToken(href));
+    // The DOM types an entry's state `any`; read through `unknown`, it is passed on untouched.
+    const entry: { readonly state: unknown } = window.history;
+    window.history.replaceState(entry.state, '', withoutLinkToken(href));
   }
 }
