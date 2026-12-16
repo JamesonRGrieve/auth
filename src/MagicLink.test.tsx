@@ -8,6 +8,7 @@ import MagicLink from './MagicLink';
 
 const HTTP_OK = 200;
 const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
 
 const renderLanding = (): ReturnType<typeof render> =>
   render(
@@ -81,6 +82,27 @@ describe('MagicLink', () => {
     arriveWith('?token=old');
     const view = renderLanding();
     expect(await view.findByRole('alert')).toHaveTextContent('Invalid or expired magic-link token');
+  });
+
+  it('says sign-up is closed when the link’s address has no account', async () => {
+    reply([
+      HTTP_FORBIDDEN,
+      { detail: { code: 'registration_closed', message: 'User registration is currently closed', method: 'magic_link' } },
+    ]);
+    arriveWith('?token=new');
+    const view = renderLanding();
+    expect(await view.findByRole('alert')).toHaveTextContent('Sign-up is closed');
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('says how to get in when sign-up is by invitation', async () => {
+    reply([
+      HTTP_FORBIDDEN,
+      { detail: { code: 'invitation_required', message: 'User registration requires an invitation', method: 'magic_link' } },
+    ]);
+    arriveWith('?token=new');
+    const view = renderLanding();
+    expect(await view.findByRole('alert')).toHaveTextContent('This app is by invitation.');
   });
 
   it('refuses a link without a token, without asking the server', async () => {

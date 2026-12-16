@@ -97,7 +97,14 @@ describe('Close', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        Promise.resolve(new Response('{"detail":"User registration is currently closed"}', { status: HTTP_FORBIDDEN })),
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              detail: { code: 'registration_closed', message: 'User registration is currently closed', method: 'oauth' },
+            }),
+            { status: HTTP_FORBIDDEN },
+          ),
+        ),
       ),
     );
     arriveWith('?code=c1&state=s1');
@@ -106,6 +113,27 @@ describe('Close', () => {
       expect(replace).toHaveBeenCalledWith('/user/register');
     });
     expect(view.queryByRole('alert')).toBeNull();
+  });
+
+  it('says what to do when sign-up is by invitation and the account’s address has none', async () => {
+    rememberPending(sessionStorage, { kind: 'signIn', provider: 'google', state: 's1' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              detail: { code: 'invitation_required', message: 'User registration requires an invitation', method: 'oauth' },
+            }),
+            { status: HTTP_FORBIDDEN },
+          ),
+        ),
+      ),
+    );
+    arriveWith('?code=c1&state=s1');
+    const view = renderClose();
+    expect(await view.findByRole('alert')).toHaveTextContent('Sign in with the address your invitation was sent to');
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('still says why, for any other refusal of a sign-in', async () => {

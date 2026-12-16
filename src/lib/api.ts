@@ -24,19 +24,48 @@ export type AuthApiInit =
   | (AuthApiInitBase & { method: 'PUT' | 'PATCH' | 'DELETE'; seen: Versioned });
 
 /**
- * A non-2xx answer from the auth server; `detail` is the server's message when it sent one, and
- * `failed` names the rules a refused value broke (e.g. the password policy's), when it listed them.
+ * A non-2xx answer from the auth server; `detail` is the server's message when it sent one,
+ * `failed` names the rules a refused value broke (e.g. the password policy's), when it listed them,
+ * and `code` is the refusal's machine name, when the server gave one (e.g. `registration_closed`).
  */
 export class AuthApiError extends Error {
   constructor(
     readonly status: number,
     readonly detail: string,
     readonly failed: readonly string[] = [],
+    readonly code: string | null = null,
   ) {
     super(detail);
     this.name = 'AuthApiError';
   }
 }
+
+/**
+ * Why a sign-in that would make a new account was refused (server-framework 5cd9ba4a): sign-up is
+ * closed, or open only to someone with an invitation for an address the method vouches for. Every
+ * such sign-in (an identity provider, the magic link, LDAP and the rest) answers one 403
+ * `{code, message, method}`.
+ */
+export type AdmissionRefusal = 'registration_closed' | 'invitation_required';
+
+const ADMISSION_REFUSALS: ReadonlySet<string> = new Set<AdmissionRefusal>(['registration_closed', 'invitation_required']);
+const HTTP_FORBIDDEN = 403;
+
+const isAdmissionRefusal = (code: string | null): code is AdmissionRefusal => code !== null && ADMISSION_REFUSALS.has(code);
+
+/** The admission refusal `error` is, or null for any other error. */
+export function admissionRefusal<E>(error: E): AdmissionRefusal | null {
+  return error instanceof AuthApiError && error.status === HTTP_FORBIDDEN && isAdmissionRefusal(error.code)
+    ? error.code
+    : null;
+}
+
+/** What to tell someone whose sign-in may not make an account, by the refusal's code. */
+export const ADMISSION_PROBLEMS: Readonly<Record<AdmissionRefusal, string>> = {
+  registration_closed: 'Sign-up is closed, so a new account can’t be made right now.',
+  invitation_required:
+    'This app is by invitation. Sign in with the address your invitation was sent to, or ask the team to invite you.',
+};
 
 const PRECONDITION_FAILED = 412;
 
@@ -48,23 +77,34 @@ export class AuthStaleWriteError extends AuthApiError {
   }
 }
 
-// `detail` is a message, or a message with the rules a value broke.
+// `detail` is a message, or a message with the rules a value broke, or a refusal's code.
 const ErrorBodySchema = z.object({
-  detail: z.union([z.string(), z.object({ message: z.string(), failed: z.array(z.string()).optional() })]),
+  detail: z.union([
+    z.string(),
+    z.object({ message: z.string(), failed: z.array(z.string()).optional(), code: z.string().optional() }),
+  ]),
 });
 
-const errorDetail = async (response: Response): Promise<{ detail: string; failed: string[] }> => {
+interface ErrorDetail {
+  detail: string;
+  failed: string[];
+  code: string | null;
+}
+
+const errorDetail = async (response: Response): Promise<ErrorDetail> => {
   try {
     const parsed = ErrorBodySchema.safeParse(await response.clone().json());
     if (parsed.success) {
       const { detail } = parsed.data;
-      return typeof detail === 'string' ? { detail, failed: [] } : { detail: detail.message, failed: detail.failed ?? [] };
+      return typeof detail === 'string'
+        ? { detail, failed: [], code: null }
+        : { detail: detail.message, failed: detail.failed ?? [], code: detail.code ?? null };
     }
   } catch {
     // Not JSON: fall back to the raw text below.
   }
   const text = await response.text();
-  return { detail: text === '' ? response.statusText : text, failed: [] };
+  return { detail: text === '' ? response.statusText : text, failed: [], code: null };
 };
 
 const send = async (url: string, init: AuthApiInit): Promise<Response> => {
@@ -81,10 +121,10 @@ const send = async (url: string, init: AuthApiInit): Promise<Response> => {
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (!response.ok) {
-    const { detail, failed } = await errorDetail(response);
+    const { detail, failed, code } = await errorDetail(response);
     throw response.status === PRECONDITION_FAILED
       ? new AuthStaleWriteError(detail)
-      : new AuthApiError(response.status, detail, failed);
+      : new AuthApiError(response.status, detail, failed, code);
   }
   return response;
 };

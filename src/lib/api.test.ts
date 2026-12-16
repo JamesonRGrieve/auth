@@ -2,7 +2,16 @@
 import { deleteCookie, setCookie } from 'cookies-next/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { AuthApiError, authList, authRequest, authSend, AuthStaleWriteError, LIST_PAGE_SIZE } from './api';
+import {
+  ADMISSION_PROBLEMS,
+  admissionRefusal,
+  AuthApiError,
+  authList,
+  authRequest,
+  authSend,
+  AuthStaleWriteError,
+  LIST_PAGE_SIZE,
+} from './api';
 
 const API_URL = 'https://api.example.com/v1/user';
 const HTTP_OK = 200;
@@ -94,6 +103,14 @@ describe('authRequest', () => {
     );
   });
 
+  it('raises a refusal’s code with its message', async () => {
+    const detail = { code: 'invitation_required', message: 'User registration requires an invitation', method: 'saml' };
+    respond(new Response(JSON.stringify({ detail }), { status: HTTP_FORBIDDEN }));
+    await expect(authSend(API_URL)).rejects.toEqual(
+      new AuthApiError(HTTP_FORBIDDEN, 'User registration requires an invitation', [], 'invitation_required'),
+    );
+  });
+
   it('falls back to the raw body, then the status text, when there is no detail', async () => {
     respond(new Response('upstream down', { status: HTTP_BAD_GATEWAY }));
     await expect(authSend(API_URL)).rejects.toMatchObject({ status: HTTP_BAD_GATEWAY, detail: 'upstream down' });
@@ -150,5 +167,24 @@ describe('authList', () => {
   it('rejects rows that do not match the schema', async () => {
     respond(new Response('{"invitations":[{"id":1}]}', { status: HTTP_OK }));
     await expect(authList(LIST_URL, 'invitations', Row)).rejects.toThrow(z.ZodError);
+  });
+});
+
+describe('admissionRefusal', () => {
+  it('names a 403 that refused to make an account', () => {
+    const refused = (code: string): AuthApiError => new AuthApiError(HTTP_FORBIDDEN, 'refused', [], code);
+    expect(admissionRefusal(refused('registration_closed'))).toBe('registration_closed');
+    expect(admissionRefusal(refused('invitation_required'))).toBe('invitation_required');
+  });
+
+  it('is null for any other error, code or status', () => {
+    expect(admissionRefusal(new AuthApiError(HTTP_FORBIDDEN, 'active: root only'))).toBeNull();
+    expect(admissionRefusal(new AuthApiError(HTTP_FORBIDDEN, 'x', [], 'something_else'))).toBeNull();
+    expect(admissionRefusal(new AuthApiError(HTTP_UNPROCESSABLE, 'x', [], 'registration_closed'))).toBeNull();
+    expect(admissionRefusal(new Error('offline'))).toBeNull();
+  });
+
+  it('has a message for every refusal', () => {
+    expect(Object.keys(ADMISSION_PROBLEMS).sort()).toEqual(['invitation_required', 'registration_closed']);
   });
 });
