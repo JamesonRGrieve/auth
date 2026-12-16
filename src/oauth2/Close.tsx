@@ -3,7 +3,7 @@
 
 import { type ReactNode, useEffect, useState } from 'react';
 import { signedInDestination } from '../lib/afterSignIn';
-import { ADMISSION_PROBLEMS, admissionRefusal } from '../lib/api';
+import { admissionRefusal, INVITATION_REQUIRED_PROBLEM } from '../lib/api';
 import { useAuthentication } from '../useAuthentication';
 import { finishLink } from './link';
 import { takePending } from './pending';
@@ -45,7 +45,7 @@ export default function Close(): ReactNode {
         }
         // Sign-up by invitation, and this account's address has none: what to do about it.
         if (refusal === 'invitation_required') {
-          setProblem(ADMISSION_PROBLEMS[refusal]);
+          setProblem(INVITATION_REQUIRED_PROBLEM);
           return;
         }
         setProblem(error instanceof Error ? error.message : 'The provider’s answer could not be used.');

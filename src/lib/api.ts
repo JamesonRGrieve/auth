@@ -60,12 +60,17 @@ export function admissionRefusal<E>(error: E): AdmissionRefusal | null {
     : null;
 }
 
-/** What to tell someone whose sign-in may not make an account, by the refusal's code. */
-export const ADMISSION_PROBLEMS: Readonly<Record<AdmissionRefusal, string>> = {
-  registration_closed: 'Sign-up is closed, so a new account can’t be made right now.',
-  invitation_required:
-    'This app is by invitation. Sign in with the address your invitation was sent to, or ask the team to invite you.',
-};
+/** What to tell someone whose sign-in may not make an account because sign-up is closed. */
+export const REGISTRATION_CLOSED_PROBLEM = 'Sign-up is closed, so a new account can’t be made right now.';
+
+/** What to tell someone whose sign-in may not make an account because sign-up is by invitation. */
+export const INVITATION_REQUIRED_PROBLEM =
+  'This app is by invitation. Sign in with the address your invitation was sent to, or ask the team to invite you.';
+
+/** What to tell someone whose sign-in may not make an account, by the refusal. */
+export function admissionProblem(refusal: AdmissionRefusal): string {
+  return refusal === 'registration_closed' ? REGISTRATION_CLOSED_PROBLEM : INVITATION_REQUIRED_PROBLEM;
+}
 
 const PRECONDITION_FAILED = 412;
 

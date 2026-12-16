@@ -3,14 +3,16 @@ import { deleteCookie, setCookie } from 'cookies-next/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
-  ADMISSION_PROBLEMS,
+  admissionProblem,
   admissionRefusal,
   AuthApiError,
   authList,
   authRequest,
   authSend,
   AuthStaleWriteError,
+  INVITATION_REQUIRED_PROBLEM,
   LIST_PAGE_SIZE,
+  REGISTRATION_CLOSED_PROBLEM,
 } from './api';
 
 const API_URL = 'https://api.example.com/v1/user';
@@ -184,7 +186,8 @@ describe('admissionRefusal', () => {
     expect(admissionRefusal(new Error('offline'))).toBeNull();
   });
 
-  it('has a message for every refusal', () => {
-    expect(Object.keys(ADMISSION_PROBLEMS).sort()).toEqual(['invitation_required', 'registration_closed']);
+  it('has a message for each refusal', () => {
+    expect(admissionProblem('registration_closed')).toBe(REGISTRATION_CLOSED_PROBLEM);
+    expect(admissionProblem('invitation_required')).toBe(INVITATION_REQUIRED_PROBLEM);
   });
 });

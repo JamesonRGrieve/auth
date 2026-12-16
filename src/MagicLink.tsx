@@ -4,7 +4,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import AuthCard from './AuthCard';
 import { signedInDestination } from './lib/afterSignIn';
-import { ADMISSION_PROBLEMS, admissionRefusal } from './lib/api';
+import { admissionProblem, admissionRefusal } from './lib/api';
 import { SecondFactor } from './mfa/SecondFactor';
 import { isMfaChallenge, type MfaChallenge, verifyMagicLink } from './mfa/mfaApi';
 import { useAuthentication } from './useAuthentication';
@@ -48,7 +48,7 @@ export default function MagicLink(): ReactNode {
           kind: 'failed',
           problem:
             refusal !== null
-              ? ADMISSION_PROBLEMS[refusal]
+              ? admissionProblem(refusal)
               : error instanceof Error
                 ? error.message
                 : 'This sign-in link did not work.',
