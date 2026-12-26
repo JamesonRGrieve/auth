@@ -103,7 +103,7 @@ describe('Login', () => {
     });
   });
 
-  it('takes an invited user to the account page to answer the invitation', async () => {
+  it('takes an invited user to the account page, with the code kept for it to answer the invitation', async () => {
     setCookie('invitation', 'inv-1');
     reply([HTTP_OK, { token: 'jwt-1' }]);
     const user = userEvent.setup();
@@ -113,7 +113,8 @@ describe('Login', () => {
     await vi.waitFor(() => {
       expect(window.location.href).toBe('/user/manage');
     });
-    expect(getCookie('invitation')).toBeUndefined();
+    // The account page answers by this code and forgets it once it is answered or can't be used.
+    expect(getCookie('invitation')).toBe('inv-1');
   });
 
   it('emails a sign-in link instead of asking for a password in magic-link mode', async () => {
