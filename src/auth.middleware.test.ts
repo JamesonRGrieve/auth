@@ -183,12 +183,15 @@ describe('createAuthMiddleware', () => {
     expect(response.cookies.get('team')?.value).toBe('t1');
   });
 
-  it('sends someone already signed in from an invite link to the account page to answer it', async () => {
+  it('keeps the code when someone signed in follows an invite link to the account page', async () => {
     const fetchMock = apiAnswers(HTTP_OK);
     const { activated, response } = await guard(request('/?code=inv-1&email=ada@example.com&team=t1', 'sess-1'));
     expect(activated).toBe(true);
     expect(location(response)).toBe(`${ORIGIN}/user/manage`);
-    expect(response.cookies.get('invitation')).toBeUndefined();
+    // The account page reads the code from this cookie; without it an account that hasn't proved
+    // the invited email can't reach the invitation at all.
+    expect(response.cookies.get('invitation')?.value).toBe('inv-1');
+    expect(response.cookies.get('team')?.value).toBe('t1');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

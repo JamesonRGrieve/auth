@@ -11,11 +11,13 @@ describe('signedInDestination', () => {
     deleteCookie('href');
   });
 
-  it('sends a user with a pending invitation to the account page, once', () => {
+  it('sends a user with a pending invite link to the account page and leaves the code for it to answer', () => {
     setCookie('invitation', 'inv-1');
     setCookie('href', '/chat');
     expect(signedInDestination(CONFIG)).toBe('/user/manage');
-    expect(getCookie('invitation')).toBeUndefined();
+    // The account page reads the code from this cookie and clears it once answered.
+    expect(getCookie('invitation')).toBe('inv-1');
+    deleteCookie('invitation');
     expect(signedInDestination(CONFIG)).toBe('/chat');
   });
 

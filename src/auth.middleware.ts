@@ -78,10 +78,10 @@ const rememberReturn = (req: NextRequest, response: NextResponse): NextResponse 
 };
 
 /**
- * An invite link (`?code=…&email=…`). Someone already signed in goes straight to the account
- * page, which lists the invitation to answer (an expired session is sent through sign-in from
- * there). Anyone else has it remembered and starts at the auth pages: a new user registers with
- * the code, and a returning user signs in and lands on the account page.
+ * An invite link (`?code=…&email=…`), remembered for a day in every case: the account page
+ * answers it by its code. Someone already signed in goes straight there (an expired session is
+ * sent through sign-in from there). Anyone else starts at the auth pages: a new user registers
+ * with the code, and a returning user signs in and lands on the account page.
  */
 const acceptInviteLink = (req: NextRequest, authPath: string, managePath: string): NextResponse | null => {
   const code = req.nextUrl.searchParams.get('code');
@@ -89,10 +89,10 @@ const acceptInviteLink = (req: NextRequest, authPath: string, managePath: string
   if (code === null || code === '' || email === null || email === '') {
     return null;
   }
-  if ((req.cookies.get(SESSION_COOKIE)?.value ?? '') !== '') {
-    return redirect(req, managePath);
-  }
-  const response = redirect(req, authPath);
+  // Signed in or not, the code is kept: the account page answers the link by it, and for an
+  // account that hasn't proved the invited email it is the only way to the invitation.
+  const signedIn = (req.cookies.get(SESSION_COOKIE)?.value ?? '') !== '';
+  const response = redirect(req, signedIn ? managePath : authPath);
   const cookie = { path: '/', maxAge: DAY_SECONDS, sameSite: 'lax' as const };
   response.cookies.set('invitation', code, cookie);
   response.cookies.set('email', email.toLowerCase(), cookie);
