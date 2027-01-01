@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthStaleWriteError } from '../lib/api';
-import { beginLink, finishLink, identities, type Identity, linkableProviders, unlink } from './link';
+import { beginLink, finishLink, identities, type Identity, linkableProviders, setPaused, unlink } from './link';
 import { PENDING_OAUTH_KEY } from './pending';
 
 const SERVER = 'https://app.example.com/api';
@@ -92,5 +92,20 @@ describe('account linking', () => {
   it('refuses to unlink an identity that changed since it was loaded', async () => {
     serve(json({ detail: 'The record was changed since it was read' }, HTTP_PRECONDITION_FAILED));
     await expect(unlink(SERVER, google)).rejects.toBeInstanceOf(AuthStaleWriteError);
+  });
+
+  it('pauses or resumes an identity, guarded by the version it was loaded at', async () => {
+    const fetchMock = serve(json({ ...google, subject: 'g-123', paused: true }));
+    await setPaused(SERVER, google, true);
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe(`${OAUTH}/identity/i1/paused`);
+    expect(init?.method).toBe('PUT');
+    expect(init?.body).toBe(JSON.stringify({ paused: true }));
+    expect(new Headers(init?.headers).get('If-Match')).toBe(`"${LINKED_AT}"`);
+  });
+
+  it('refuses to pause an identity that changed since it was loaded', async () => {
+    serve(json({ detail: 'The record was changed since it was read' }, HTTP_PRECONDITION_FAILED));
+    await expect(setPaused(SERVER, google, false)).rejects.toBeInstanceOf(AuthStaleWriteError);
   });
 });

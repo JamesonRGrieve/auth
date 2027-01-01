@@ -32,7 +32,9 @@ export const IdentitySchema = z.object({
   provider: z.string(),
   email: z.string().nullable().optional(),
   display_name: z.string().nullable().optional(),
-  // The row's version, sent back verbatim as If-Match when it is unlinked.
+  /** While paused nothing may use its tokens, agents included (a server from before pausing leaves it out). */
+  paused: z.boolean().optional(),
+  // The row's version, sent back verbatim as If-Match when it is unlinked, paused or resumed.
   created_at: z.string().nullable().optional(),
   updated_at: z.string().nullable().optional(),
 });
@@ -77,6 +79,19 @@ export async function finishLink(authServer: string, provider: string, code: str
 export async function unlink(authServer: string, identity: Identity): Promise<void> {
   await authSend(`${authServer}${IDENTITY_ENDPOINT}/${encodeURIComponent(identity.id)}`, {
     method: 'DELETE',
+    seen: identity,
+  });
+}
+
+/**
+ * Pause `identity`, or resume it, guarded by it as loaded (AuthStaleWriteError when it changed since).
+ * While paused nothing may use its tokens, agents included; it stays linked, and signing in with it
+ * still works. The server answers without the row's new version, so the caller reads the list again.
+ */
+export async function setPaused(authServer: string, identity: Identity, paused: boolean): Promise<void> {
+  await authSend(`${authServer}${IDENTITY_ENDPOINT}/${encodeURIComponent(identity.id)}/paused`, {
+    method: 'PUT',
+    body: { paused },
     seen: identity,
   });
 }
