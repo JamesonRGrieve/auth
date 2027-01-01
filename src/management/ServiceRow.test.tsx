@@ -1,19 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { render, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, type Mock, vi } from 'vitest';
 import type { Identity, LinkProvider } from '../oauth2/link';
-import { accountName, type Service, ServiceRow, spoken } from './ServiceRow';
+import { type Account, accountName, type Service, ServiceRow, spoken } from './ServiceRow';
 
 const GOOGLE: LinkProvider = { name: 'google', provider: 'google', friendly_name: 'Google' };
 const WORK: Identity = { id: 'i1', provider_instance_id: 'pi-google', provider: 'google', email: 'ada@work.example' };
 const HOME: Identity = { ...WORK, id: 'i2', email: null, display_name: 'Ada', paused: true };
 
-const handlers = (): {
-  onConnect: ReturnType<typeof vi.fn>;
-  onDisconnect: ReturnType<typeof vi.fn>;
-  onPause: ReturnType<typeof vi.fn>;
-} => ({ onConnect: vi.fn(), onDisconnect: vi.fn(), onPause: vi.fn() });
+interface Handlers {
+  onConnect: Mock<(provider: LinkProvider) => void>;
+  onDisconnect: Mock<(account: Account) => void>;
+  onPause: Mock<(account: Account, paused: boolean) => void>;
+}
+
+const handlers = (): Handlers => ({
+  onConnect: vi.fn<(provider: LinkProvider) => void>(),
+  onDisconnect: vi.fn<(account: Account) => void>(),
+  onPause: vi.fn<(account: Account, paused: boolean) => void>(),
+});
 
 const renderRow = (service: Service, on = handlers(), pausingId: string | null = null): ReturnType<typeof render> =>
   render(
